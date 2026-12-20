@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DéchetPro Niger</title>
+<style>
+body{margin:0;font-family:sans-serif;background:#f1f5f1}
+header{background:#2e7d32;color:#fff;padding:14px;font-weight:bold}
+nav{display:flex;overflow-x:auto;background:#fff}
+nav button{flex:1;padding:12px;border:0;background:none;white-space:nowrap}
+nav button.on{border-bottom:3px solid #2e7d32;color:#2e7d32;font-weight:bold}
+section{display:none;padding:14px}section.on{display:block}
+.card{background:#fff;border-radius:10px;padding:12px;margin-bottom:10px}
+input,button.add{padding:10px;margin:4px 0;width:100%;box-sizing:border-box}
+button.add{background:#2e7d32;color:#fff;border:0;border-radius:8px}
+</style></head><body>
+<header id="hd">DéchetPro Niger</header>
+<nav id="nav"></nav>
+<section id="dash"><div class="card">Clients : <b id="nc">0</b></div>
+<div class="card">Total encaissé : <b id="tp">0</b> FCFA</div></section>
+<section id="clients"><input id="n" placeholder="Nom du client">
+<input id="q" placeholder="Quartier"><button class="add" onclick="addC()">Ajouter</button>
+<div id="lc"></div></section>
+<section id="paie"><input id="pc" placeholder="Nom du client">
+<input id="pm" type="number" placeholder="Montant FCFA">
+<button class="add" onclick="addP()">Enregistrer paiement</button><div id="lp"></div></section>
+<section id="agents"><input id="an" placeholder="Nom de l'agent">
+<select id="ac" style="width:100%;padding:10px;margin:4px 0"></select>
+<select id="aj" style="width:100%;padding:10px;margin:4px 0"><option>Lundi</option><option>Mardi</option><option>Mercredi</option><option>Jeudi</option><option>Vendredi</option><option>Samedi</option></select>
+<button class="add" onclick="addA()">Planifier la collecte</button><div id="la"></div></section>
+<section id="stats"><div class="card">Collectes faites : <b id="sf">0</b></div>
+<div class="card">Collectes à faire : <b id="sa">0</b></div>
+<div class="card">Paiement moyen : <b id="sm">0</b> FCFA</div>
+<div class="card"><b>Collectes par jour</b><div id="sg"></div></div></section>
+<section id="profil"><input id="pn" placeholder="Nom de l'entreprise">
+<input id="pt" placeholder="Téléphone"><input id="pv" placeholder="Ville">
+<button class="add" onclick="saveP()">Enregistrer le profil</button></section>
+<section id="notifs"><div id="nl"></div></section>
+<section id="abo">
+<select id="bc" style="width:100%;padding:10px;margin:4px 0"></select>
+<select id="bf" style="width:100%;padding:10px;margin:4px 0"><option>Mensuelle</option><option>Trimestrielle</option><option>Annuelle</option></select>
+<input id="bm" type="number" placeholder="Montant FCFA">
+<button class="add" onclick="addB()">Créer l'abonnement</button><div id="lb"></div></section>
+<section id="carte"><div id="cm"></div></section>
+<script>
+const pages={dash:"Accueil",clients:"Clients",paie:"Paiements",agents:"Agents",stats:"Stats",profil:"Profil",notifs:"Notifs",abo:"Abo",carte:"Carte"};
+let C=JSON.parse(localStorage.c||"[]"),P=JSON.parse(localStorage.p||"[]");
+const nav=document.getElementById("nav");
+for(const k in pages){const b=document.createElement("button");b.textContent=pages[k];
+b.onclick=()=>show(k);b.id="b"+k;nav.appendChild(b)}
+function show(k){document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id==k));
+for(const j in pages)document.getElementById("b"+j).classList.toggle("on",j==k)}
+function save(){localStorage.c=JSON.stringify(C);localStorage.p=JSON.stringify(P);localStorage.a=JSON.stringify(A);localStorage.b=JSON.stringify(B);draw()}
+function addC(){if(n.value){C.push({n:n.value,q:q.value});n.value=q.value="";save()}}
+function addP(){if(pc.value&&pm.value){P.push({c:pc.value,m:+pm.value});pc.value=pm.value="";save()}}
+function draw(){st();nt();ab();cr();ac.innerHTML=C.map(x=>`<option>${x.n}</option>`).join("");
+la.innerHTML=A.map((x,i)=>`<div class="card">${x.j} : ${x.a} → ${x.c} <button onclick="tg(${i})">${x.f?"✅ Fait":"À faire"}</button></div>`).join("");nc.textContent=C.length;tp.textContent=P.reduce((a,x)=>a+x.m,0);
+lc.innerHTML=C.map(x=>`<div class="card">${x.n} - ${x.q}</div>`).join("");
+lp.innerHTML=P.map(x=>`<div class="card">${x.c} : ${x.m} FCFA</div>`).join("")}
+let A=JSON.parse(localStorage.a||"[]");
+function addA(){if(an.value&&ac.value){A.push({a:an.value,c:ac.value,j:aj.value,f:false});an.value="";save()}}
+function tg(i){A[i].f=!A[i].f;save()}
+function st(){sf.textContent=A.filter(x=>x.f).length;sa.textContent=A.filter(x=>!x.f).length;
+sm.textContent=P.length?Math.round(P.reduce((a,x)=>a+x.m,0)/P.length):0;
+const J=["Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi"];
+sg.innerHTML=J.map(j=>{const n=A.filter(x=>x.j==j).length;return `<div style="margin:6px 0">${j} <span style="display:inline-block;background:#2e7d32;height:12px;width:${n*30}px"></span> ${n}</div>`}).join("")}
+let F=JSON.parse(localStorage.f||"{}");
+function hdr(){hd.textContent=F.n||"DéchetPro Niger";pn.value=F.n||"";pt.value=F.t||"";pv.value=F.v||""}
+function saveP(){F={n:pn.value,t:pt.value,v:pv.value};localStorage.f=JSON.stringify(F);hdr()}
+hdr();function nt(){const L=[];
+A.filter(x=>!x.f).forEach(x=>L.push("📅 "+x.j+" : "+x.a+" doit collecter chez "+x.c));
+C.filter(x=>!P.some(p=>p.c==x.n)).forEach(x=>L.push("💰 "+x.n+" n'a encore aucun paiement"));
+nl.innerHTML=L.length?L.map(t=>`<div class="card">${t}</div>`).join(""):'<div class="card">Aucune notification ✅</div>'}
+let B=JSON.parse(localStorage.b||"[]");
+function ab(){bc.innerHTML=C.map(x=>`<option>${x.n}</option>`).join("");
+lb.innerHTML=B.map((x,i)=>`<div class="card">${x.c} : ${x.f} - ${x.m} FCFA <button onclick="tb(${i})">${x.a?"✅ Actif":"⛔ Expiré"}</button></div>`).join("")}
+function addB(){if(bm.value&&bc.value){B.push({c:bc.value,f:bf.value,m:+bm.value,a:true});bm.value="";save()}}
+function tb(i){B[i].a=!B[i].a;save()}
+function cr(){const Q={};
+C.forEach(x=>{const k=x.q||"Sans quartier";(Q[k]=Q[k]||[]).push(x.n)});
+cm.innerHTML=Object.keys(Q).length?Object.keys(Q).map(k=>{
+const todo=A.filter(a=>!a.f&&Q[k].includes(a.c)).length;
+return `<div class="card">📍 <b>${k}</b> (${Q[k].length} client${Q[k].length>1?"s":""})<br>${Q[k].join(", ")}<br>🚛 Collectes à faire : ${todo}</div>`}).join(""):'<div class="card">Aucun client pour le moment</div>'}
+show("dash");draw();
+</script></body></html>
